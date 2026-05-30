@@ -1,5 +1,7 @@
 # Hybrid Quantum Image Preparation via JPEG Compression
 
+![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)
+
 This repository contains the source code accompanying the paper:
 
 **Hybrid Quantum Image Preparation via JPEG Compression**
