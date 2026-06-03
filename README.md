@@ -68,6 +68,7 @@ The proposed methods exploit the energy compaction property of the Discrete Cosi
 * Matplotlib
 * OpenCV
 * Qiskit
+* Qibo
 
 Install dependencies using
 
