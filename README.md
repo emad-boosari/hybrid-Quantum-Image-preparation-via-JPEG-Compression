@@ -46,10 +46,20 @@ The proposed methods exploit the energy compaction property of the Discrete Cosi
 │
 ├── src/
 │   ├── jpeg/
+│   │   ├── blocks.py
+│   │   ├── dct.py
+│   │   ├── quantization.py
+│   │   └── zigzag.py
 │   ├── quantum/
-│   ├── state_preparation/
-│   ├── qdct/
+│   │   └── encoding.py
+│   ├── pipeline/
+│   │   ├── jqpie.py
+│   │   └── qf_jqpie.py
 │   └── metrics/
+│       └── quality.py
+│
+├── tests/
+│   └── test_pipelines.py
 │
 ├── figures/
 │
