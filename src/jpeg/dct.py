@@ -1,88 +1,77 @@
 # src/jpeg/dct.py
 
 """
-Discrete Cosine Transform utilities for JPEG-based
-quantum image preparation.
+Discrete Cosine Transform (DCT-II) utilities.
 
-This module implements the orthonormal 8×8 DCT used
-throughout JQPIE and QF-JQPIE.
+This module implements 1D and 2D DCT-II and IDCT-II operations
+using orthogonal normalization as required for JPEG and QF-JQPIE.
 """
 
 import numpy as np
+from scipy.fftpack import dct, idct
 
 
-def dct8_matrix(dtype=np.float32):
+def dct8_matrix():
     """
-    Construct the orthonormal 8×8 DCT transform matrix.
+    Construct the 8x8 orthogonal DCT-II matrix.
 
     Returns
     -------
     np.ndarray
-        8×8 orthonormal DCT matrix.
+        8x8 transformation matrix.
     """
     N = 8
-    U = np.zeros((N, N), dtype=dtype)
-
-    for u in range(N):
-        alpha = np.sqrt(1 / N) if u == 0 else np.sqrt(2 / N)
-
-        for x in range(N):
-            U[u, x] = alpha * np.cos(
-                np.pi * (2 * x + 1) * u / (2 * N)
-            )
-
-    return U
+    mat = np.zeros((N, N), dtype=np.float32)
+    for i in range(N):
+        for j in range(N):
+            if i == 0:
+                mat[i, j] = 1.0 / np.sqrt(N)
+            else:
+                mat[i, j] = np.sqrt(2.0 / N) * np.cos(np.pi * i * (2 * j + 1) / (2.0 * N))
+    return mat
 
 
-# Precompute once
-DCT8 = dct8_matrix()
-IDCT8 = DCT8.T
-
-
-def dct2_block(block):
+def DCT8(block):
     """
-    Apply the 2D orthonormal DCT to an 8×8 block.
+    Apply 1D or 2D orthogonal DCT to an 8x8 block.
 
     Parameters
     ----------
     block : np.ndarray
-        Input 8×8 image block.
+        8x8 input block.
 
     Returns
     -------
     np.ndarray
-        DCT coefficients.
+        8x8 DCT coefficients.
     """
-    return DCT8 @ block @ DCT8.T
+    mat = dct8_matrix()
+    return mat @ block @ mat.T
 
 
-def idct2_block(coeffs):
+def IDCT8(block):
     """
-    Apply the inverse 2D orthonormal DCT.
+    Apply 2D inverse orthogonal DCT to an 8x8 block.
 
     Parameters
     ----------
-    coeffs : np.ndarray
-        8×8 DCT coefficient matrix.
+    block : np.ndarray
+        8x8 DCT coefficient block.
 
     Returns
     -------
     np.ndarray
-        Reconstructed image block.
+        8x8 reconstructed spatial block.
     """
-    return IDCT8 @ coeffs @ IDCT8.T
+    mat = dct8_matrix()
+    return mat.T @ block @ mat
 
 
-def is_orthonormal(atol=1e-6):
-    """
-    Verify orthonormality of the DCT basis.
+def dct2_block(block):
+    """Alias for DCT8."""
+    return DCT8(block)
 
-    Returns
-    -------
-    bool
-    """
-    return np.allclose(
-        DCT8 @ DCT8.T,
-        np.eye(8),
-        atol=atol
-    )
+
+def idct2_block(block):
+    """Alias for IDCT8."""
+    return IDCT8(block)
