@@ -51,6 +51,50 @@ The proposed methods exploit the energy compaction property of the Discrete Cosi
 │   │   ├── quantization.py
 │   │   └── zigzag.py
 │   ├── quantum/
+│   │   ├── __init__.py
+│   │   ├── dct.py
+│   │   ├── encoding.py
+│   │   ├── quantization.py
+│   │   └── zigzag.py
+│   ├── pipeline/
+│   │   ├── __init__.py
+│   │   ├── jqpie.py
+│   │   └── qf_jqpie.py
+│   └── metrics/
+│       └── quality.py
+│
+├── tests/
+│   └── test_pipelines.py
+│
+├── figures/
+│
+├── paper/
+│
+├── requirements.txt
+│
+└── README.md
+```
+
+
+## Repository Structure
+
+```text
+├── data/
+│   ├── USC-SIPI/
+│   └── Kodak/
+│
+├── notebooks/
+│   ├── jpeg_analysis.ipynb
+│   ├── jqpie_demo.ipynb
+│   └── qf_jqpie_demo.ipynb
+│
+├── src/
+│   ├── jpeg/
+│   │   ├── blocks.py
+│   │   ├── dct.py
+│   │   ├── quantization.py
+│   │   └── zigzag.py
+│   ├── quantum/
 │   │   └── encoding.py
 │   ├── pipeline/
 │   │   ├── jqpie.py
