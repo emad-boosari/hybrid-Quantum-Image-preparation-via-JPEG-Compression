@@ -12,7 +12,7 @@ from src.jpeg.dct import DCT8, IDCT8
 from src.jpeg.zigzag import zigzag, inverse_zigzag, keep_by_r
 from src.quantum.encoding import prepare_amplitude_state
 from src.quantum.zigzag import quantum_zigzag_circuit
-from src.quantum.dct import quantum_dct_circuit
+from src.quantum.dct import quantum_dct_circuit, quantum_idct_circuit
 from src.pipeline.base import BaseHybridEncoder
 
 
@@ -49,29 +49,36 @@ class QFJQPIEEncoder(BaseHybridEncoder):
         norm_val = np.linalg.norm(flat_vector)
         self._quantum_state = prepare_amplitude_state(flat_vector)
         
-        # Build composite / representation quantum circuit:
-        # State preparation -> Quantum Zigzag transform -> 2D Quantum DCT steps
+        # Build exact textbook QF-JQPIE quantum circuit structure:
+        # qc = QuantumCircuit(n_qubits)
+        # qc.append(StatePreparation(coeffs), range(n_qubits))
+        # qc.append(zigzag_gate, range(r))
+        # qc.append(qdct_gate_inv, [0,1,2])
+        # qc.append(qdct_gate_inv, [3,4,5])
         try:
             total_elements = len(flat_vector)
             n_qubits = int(np.ceil(np.log2(max(2, total_elements))))
             
-            qc = QuantumCircuit(n_qubits, name="QF_JQPIE_Composite")
+            qc = QuantumCircuit(n_qubits, name="QF_JQPIE_Circuit")
             
+            # 1. State Preparation of normalized coefficients / reconstructed image
             if norm_val > 0:
                 normalized_psi = flat_vector / norm_val
                 qc.append(StatePreparation(normalized_psi), range(n_qubits))
-                
+            
+            # 2. Quantum Zigzag transform gate
             if 2 <= self._truncation_factor <= n_qubits:
                 zigzag_qc = quantum_zigzag_circuit(r=self._truncation_factor)
                 qc.append(zigzag_qc, range(self._truncation_factor))
                 
+            # 3. Inverse 2D Quantum DCT gates per 8x8 block (6 qubits per block: 3 for rows, 3 for cols)
             if n_qubits >= 6:
-                qdct = quantum_dct_circuit(3).to_gate(label="QDCT")
+                qdct_inv = quantum_idct_circuit(3).to_gate(label="QIDCT")
                 for block_idx in range(total_elements // 64):
                     base_q = block_idx * 6
                     if base_q + 5 < n_qubits:
-                        qc.append(qdct, [base_q, base_q+1, base_q+2])
-                        qc.append(qdct, [base_q+3, base_q+4, base_q+5])
+                        qc.append(qdct_inv, [base_q, base_q+1, base_q+2])
+                        qc.append(qdct_inv, [base_q+3, base_q+4, base_q+5])
                         
             self._circuit = qc
         except Exception:
@@ -93,5 +100,6 @@ def qf_jqpie_encode(image, truncation_factor=5):
         "ssim": encoder.ssim,
         "circuit": encoder.circuit
     }
+
 
 
