@@ -5,13 +5,15 @@ Object-Oriented JQPIE Pipeline Implementation.
 """
 
 import numpy as np
-from qiskit import QuantumCircuit
+from qiskit import QuantumCircuit, QuantumRegister
+from qiskit.circuit.library import StatePreparation
 from src.jpeg.blocks import split_blocks, merge_blocks
 from src.jpeg.dct import DCT8, IDCT8
 from src.jpeg.quantization import quantize, dequantize
 from src.jpeg.zigzag import zigzag, inverse_zigzag, keep_by_r
 from src.quantum.encoding import prepare_amplitude_state
 from src.quantum.zigzag import quantum_zigzag_circuit
+from src.quantum.dct import quantum_dct_circuit
 from src.pipeline.base import BaseHybridEncoder
 
 
@@ -48,15 +50,41 @@ class JQPIEEncoder(BaseHybridEncoder):
         
         # Flatten for quantum amplitude encoding simulation
         flat_vector = self._reconstructed_image.flatten()
+        norm_val = np.linalg.norm(flat_vector)
         self._quantum_state = prepare_amplitude_state(flat_vector)
         
-        # Build composite / representation quantum circuit
-        # Combines quantum zigzag permutation circuit and amplitude preparation
+        # Build composite / representation quantum circuit:
+        # State preparation -> Quantum Zigzag transform -> 2D Quantum DCT steps
         try:
-            zigzag_qc = quantum_zigzag_circuit(r=self._truncation_factor)
-            self._circuit = zigzag_qc
+            total_elements = len(flat_vector)
+            n_qubits = int(np.ceil(np.log2(max(2, total_elements))))
+            
+            # Create a clean composite circuit
+            qc = QuantumCircuit(n_qubits, name="JQPIE_Composite")
+            
+            # 1. State preparation of reconstructed classical image amplitudes
+            if norm_val > 0:
+                normalized_psi = flat_vector / norm_val
+                qc.append(StatePreparation(normalized_psi), range(n_qubits))
+            
+            # 2. Quantum Zigzag transform circuit (if r <= n_qubits)
+            if 2 <= self._truncation_factor <= n_qubits:
+                zigzag_qc = quantum_zigzag_circuit(r=self._truncation_factor)
+                qc.append(zigzag_qc, range(self._truncation_factor))
+                
+            # 3. Quantum 2D DCT across 8x8 blocks (3 qubits per dimension, 6 qubits total per 8x8 block)
+            if n_qubits >= 6:
+                qdct = quantum_dct_circuit(3).to_gate(label="QDCT")
+                # Apply 2D DCT on block data qubits (sub-blocks)
+                for block_idx in range(total_elements // 64):
+                    base_q = block_idx * 6
+                    if base_q + 5 < n_qubits:
+                        qc.append(qdct, [base_q, base_q+1, base_q+2])
+                        qc.append(qdct, [base_q+3, base_q+4, base_q+5])
+                        
+            self._circuit = qc
         except Exception:
-            self._circuit = QuantumCircuit(int(np.ceil(np.log2(max(2, len(flat_vector))))))
+            self._circuit = quantum_zigzag_circuit(r=self._truncation_factor)
 
 
 # Backward compatibility function wrapper
@@ -74,4 +102,5 @@ def jqpie_encode(image, truncation_factor=5):
         "ssim": encoder.ssim,
         "circuit": encoder.circuit
     }
+
 

@@ -22,7 +22,10 @@ def get_standard_zigzag_sigma(nqubits=6):
             35, 42, 49, 56, 57, 50, 43, 36, 29, 22, 15, 23, 30, 37, 44, 51,
             58, 59, 52, 45, 38, 31, 39, 46, 53, 60, 61, 54, 47, 55, 62, 63
         ]
-    elif nqubits == 4: # 4x4 grid (16 elements)
+    elif nqubits == 5: # 32 elements
+        sigma6 = get_standard_zigzag_sigma(6)
+        sub = [s for s in sigma6 if s < 32]
+        return sub if len(sub) == 32 else list(range(32))
         return [0, 1, 4, 8, 5, 2, 3, 6, 9, 12, 13, 10, 7, 11, 14, 15]
     elif nqubits == 3: # 2x4 grid (8 elements)
         return [0, 1, 4, 5, 2, 3, 6, 7]
