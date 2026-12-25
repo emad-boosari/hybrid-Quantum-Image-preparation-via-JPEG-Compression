@@ -216,3 +216,7 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Private working files and regenerated experiments
+/local_archive/
+/results/

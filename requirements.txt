@@ -1,7 +1,1 @@
-numpy>=1.20.0
-scipy>=1.6.0
-matplotlib>=3.3.0
-opencv-python>=4.5.0
-qiskit>=0.40.0
-qibo>=0.1.0
-pytest>=6.0.0
+-e .
