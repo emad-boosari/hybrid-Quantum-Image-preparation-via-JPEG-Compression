@@ -11,4 +11,5 @@ def ssim(a, b):
     size = min(7, *a.shape)
     if size < 3:
         raise ValueError("SSIM requires at least 3 rows and columns")
-    return float(structural_similarity(a, b, data_range=255, win_size=size if size%2 else size-1))
+    return float(structural_similarity(a, b, data_range=255, win_size=size if size%2 else size-1,
+                                       gaussian_weights=False, use_sample_covariance=True))

@@ -1,0 +1,14 @@
+component,parameter,logical,single,cx,depth
+loader,4,1,15,11,23
+loader,5,1,31,26,53
+loader,6,1,63,57,115
+loader,7,1,127,120,241
+loader,8,1,255,247,495
+loader,9,1,511,502,1005
+loader,10,1,1023,1013,2027
+loader,11,1,2047,2036,4073
+loader,12,1,4095,4083,8167
+zigzag,2,5,18,15,24
+zigzag,3,13,63,48,78
+zigzag,4,36,251,183,309
+zigzag,5,65,609,454,792

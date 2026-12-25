@@ -14,7 +14,7 @@ ORDER = np.array([
 
 
 def dct8_matrix():
-    # Vectorized float64 version of src/jpeg/dct.py
+    """Orthonormal DCT-II matrix shared by classical and quantum transforms."""
     i = np.arange(8)
     matrix = 0.5 * np.cos(np.pi * i[:, None] * (2*i + 1) / 16)
     matrix[0] = 1 / np.sqrt(8)

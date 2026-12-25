@@ -1,0 +1,7 @@
+# Direct numerical dependencies used for the reference run on Python 3.11.
+Pillow==12.2.0
+numpy==2.4.6
+scikit-image==0.26.0
+qiskit==2.4.1
+matplotlib==3.10.9
+jpeglib==1.0.2

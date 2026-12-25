@@ -1,16 +1,19 @@
-"""Run v6 classical comparisons and analytical resource estimates."""
+"""Classical reconstruction and analytical state metrics for an image directory."""
 import argparse
 import csv
+import hashlib
 from pathlib import Path
+from tempfile import TemporaryDirectory
 
-import matplotlib.pyplot as plt
 import numpy as np
 from PIL import Image
 
-from jqpie import JQPIE
-from jqpie.analysis import estimate, reductions
-from jqpie.classical import blocks, grayscale, jpeg_baseline, transform
+from jqpie.analysis import fidelities
+from jqpie.classical import ORDER, blocks, grayscale, pixels, reconstruct, transform
 from jqpie.metrics import psnr, ssim
+
+EXTENSIONS = {".png", ".tif", ".tiff", ".jpg", ".jpeg", ".bmp"}
+LEVELS = (2, 3, 4, 5)
 
 
 def save(path, rows):
@@ -20,70 +23,82 @@ def save(path, rows):
         writer.writerows(rows)
 
 
-def run(root, out):
-    paths = sorted(p for p in root.rglob("*") if p.suffix.lower() in
-                   {".png", ".tif", ".tiff", ".jpg", ".jpeg", ".bmp"})
-    if not paths:
+def identify(path, name):
+    return dict(file=name, sha256=hashlib.sha256(path.read_bytes()).hexdigest())
+
+
+def evaluate(path, name, scratch):
+    import jpeglib
+
+    a = grayscale(path)
+    h, w = a.shape
+    padded = np.pad(a, ((0, -h % 8), (0, -w % 8)), mode="edge")
+    Image.fromarray(padded).save(scratch, format="JPEG", quality=50,
+                                 progressive=False, optimize=False)
+    with Image.open(scratch) as decoded:
+        jpeg = np.array(decoded)[:h, :w]
+        table = decoded.quantization[0]
+    # Count the actual luminance coefficients stored by the JPEG encoder.
+    quantized = jpeglib.read_dct(str(scratch)).Y.reshape(-1, 64)
+    if quantized.size != padded.size:
+        raise ValueError(f"Unexpected JPEG block count for {name}")
+    counts = np.count_nonzero(quantized, axis=0)[ORDER]
+    nq = int(counts.sum())
+    freq = dict(file=name, blocks=len(quantized),
+                **{f"k{i}": c/len(quantized) for i, c in enumerate(counts)})
+    jp, js = psnr(a, jpeg), ssim(a, jpeg)
+    z = transform(blocks(a))
+    scores = fidelities(z)
+    rows = []
+    for r in LEVELS:
+        kept = z[:, :2**r]
+        nr = int(np.count_nonzero(np.abs(kept) > 1e-10))
+        image = pixels(reconstruct(kept), a.shape)
+        p, s = psnr(a, image), ssim(a, image)
+        dp = p-jp if np.isfinite(p) or np.isfinite(jp) else np.nan
+        ds = s-js
+        discarded = z[:, 2**r:]
+        loss = np.sum(discarded**2) / np.sum(z**2)
+        np.testing.assert_allclose(scores[r], 1-loss, atol=1e-10, rtol=0)
+        rows.append(dict(dataset=Path(name).parent.name, file=name, height=h, width=w,
+                         r=r, K=2**r, N_B=padded.size, N_Q=nq, positions=kept.size,
+                         N_r=nr, CR_JPEG=nq/padded.size, CR_JQPIE=nr/nq if nq else np.nan,
+                         JPEG_PSNR=jp, JPEG_SSIM=js, JQPIE_PSNR=p, JQPIE_SSIM=s,
+                         delta_PSNR=dp, delta_SSIM=ds, fidelity=scores[r],
+                         infidelity=loss, trace_distance=np.sqrt(loss),
+                         within_tolerance=bool(dp >= -0.5 and ds >= -0.01),
+                         both_nonworse=bool(dp >= 0 and ds >= 0)))
+    return rows, freq, table
+
+
+def run(root, out, names=None):
+    reference = Path(__file__).resolve().parents[1]/"results"/"reference"
+    if out.resolve().is_relative_to(reference):
+        raise ValueError("Choose an output folder outside results/reference")
+    if names is None:
+        names = sorted(p.relative_to(root).as_posix() for p in root.rglob("*")
+                       if p.is_file() and p.suffix.lower() in EXTENSIONS)
+    if not names:
         raise ValueError(f"No images found under {root}")
     out.mkdir(exist_ok=True, parents=True)
-    rows, distributions = [], []
-    for path in paths:
-        name = path.relative_to(root).as_posix()
-        a = grayscale(path)
-        jpeg = jpeg_baseline(a)
-        jp, js = psnr(a, jpeg), ssim(a, jpeg)
-        # Pillow exposes the QF50 luminance table in row-major order.
-        from io import BytesIO
-        from jqpie.classical import ORDER
-        with BytesIO() as buf:
-            Image.fromarray(a).save(buf, "JPEG", quality=50)
-            buf.seek(0)
-            with Image.open(buf) as encoded:
-                table = np.array(encoded.quantization[0])[ORDER]
-        quantized = np.rint(transform(blocks(a)-128) / table)
-        freq = np.mean(quantized != 0, axis=0)
-        distributions.append(dict(file=name, **{f"k{i}": v for i, v in enumerate(freq)}))
-        for r in range(2, 6):
-            x = JQPIE(a, r)
-            dp, ds = x.psnr-jp, x.ssim-js
-            rows.append(dict(file=name, category=path.parent.name, **x.summary(),
-                             jpeg_psnr=jp, jpeg_ssim=js, delta_psnr=dp,
-                             delta_ssim=ds, within_tolerance=dp >= -0.5 and ds >= -0.01))
-    save(out/"images.csv", rows)
+    records, distributions = [], []
+    with TemporaryDirectory() as tmp:
+        for i, name in enumerate(names, 1):
+            rows, freq, table = evaluate(root/name, name, Path(tmp)/"baseline.jpg")
+            records.extend(rows)
+            distributions.append(freq)
+            if i % 10 == 0 or i == len(names):
+                print(f"Evaluated {i}/{len(names)} images", flush=True)
+    save(out/"per_image.csv", records)
     save(out/"nonzero_frequency.csv", distributions)
-    summary = []
-    for r in range(2, 6):
-        group = [row for row in rows if row["r"] == r]
-        valid = [row["delta_psnr"] for row in group if np.isfinite(row["delta_psnr"])]
-        means = {k: np.mean([row[k] for row in group]) for k in
-                 ("fidelity", "trace_distance", "delta_ssim", "within_tolerance")}
-        summary.append(dict(r=r, images=len(group), finite_psnr=len(valid),
-                            delta_psnr=np.mean(valid) if valid else np.nan, **means))
-        print(summary[-1])
-    save(out/"summary.csv", summary)
-    save(out/"model.csv", [dict(n=n, r=r, **estimate(n, r)) for n in range(6, 25)
-                           for r in (None, 2, 3, 4, 5)])
-    fig, axes = plt.subplots(1, 3, figsize=(12, 4), constrained_layout=True)
-    for ax, key, label in zip(axes, ["fidelity", "delta_psnr", "delta_ssim"],
-                              ["Mean fidelity", "Mean ΔPSNR (dB)", "Mean ΔSSIM"]):
-        ax.plot(range(2, 6), [row[key] for row in summary], "o-")
-        ax.set(xlabel="r", ylabel=label, xticks=range(2, 6))
-    fig.suptitle(f"JQPIE vs JPEG QF 50 • {len(paths)} images")
-    fig.savefig(out/"quality.png", dpi=160)
-    plt.close(fig)
-    fig, ax = plt.subplots()
-    for r in range(2, 6):
-        ns = range(8, 25)
-        ax.plot(ns, [reductions(n, r)["cx"] for n in ns], label=f"r={r}")
-    ax.set(xlabel="Image register qubits", ylabel="Estimated CNOT reduction (%)")
-    ax.legend()
-    fig.savefig(out/"resources.png", dpi=160)
-    plt.close(fig)
+    return records, table
 
 
 if __name__ == "__main__":
+    from reports import report
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--data", type=Path, default=Path("data"))
-    parser.add_argument("--out", type=Path, default=Path("results/v6"))
+    parser.add_argument("--out", type=Path, default=Path("results/sample"))
     args = parser.parse_args()
-    run(args.data, args.out)
+    records, table = run(args.data, args.out)
+    report(records, table, args.out)
