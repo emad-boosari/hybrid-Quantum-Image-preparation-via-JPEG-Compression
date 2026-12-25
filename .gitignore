@@ -219,4 +219,18 @@ __marimo__/
 
 # Private working files and regenerated experiments
 /local_archive/
-/results/
+/results/*
+!/results/reference/
+/data/*
+!/data/Kodak/
+/data/Kodak/*
+!/data/Kodak/kodim01.png
+!/data/Kodak/kodim15.png
+!/data/aerials/
+/data/aerials/*
+!/data/aerials/2.1.11.tiff
+!/data/aerials/2.2.08.tiff
+!/data/textures/
+/data/textures/*
+!/data/textures/1.4.01.tiff
+!/data/textures/1.4.05.tiff
