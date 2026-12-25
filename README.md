@@ -1,6 +1,6 @@
 # JQPIE · Quantum image preparation with blockwise DCT compression
 
-**JPEG-inspired Quantum Probability Image Encoding (JQPIE)** loads a compressed representation of a grayscale image into a quantum register. Across 165 benchmark images, keeping 32 of 64 coefficients per block yielded a mean ideal state fidelity of **0.997426**.
+The JQPIE is a hybrid method for loading grayscale images into a quantum register with lower quantum gate cost and circuit dpeth. The Evaluation of the JQPIE performance across 165 benchmark images show a mean ideal state fidelity of **0.997426**.
 
 | What would you like to do? | Start here |
 |---|---|
