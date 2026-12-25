@@ -1,0 +1,11 @@
+cff-version: 1.2.0
+message: "If you use JQPIE in your research, please cite this software."
+title: "JQPIE: Hybrid quantum image state preparation via JPEG-inspired blockwise DCT compression"
+type: software
+authors:
+  - given-names: "Emad"
+    family-names: "Rezaei Fard Boosari"
+    orcid: "https://orcid.org/0000-0002-4774-3915"
+version: "0.1.0"
+license: MIT
+repository-code: "https://github.com/emad-boosari/hybrid-Quantum-Image-preparation-via-JPEG-Compression"
