@@ -11,6 +11,16 @@ from jqpie.quantum import inverse_zigzag
 
 
 class TestPreparation(unittest.TestCase):
+    def test_original_zigzag_sequences(self):
+        for r, count, stages in [(2, 5, [2]), (3, 13, [2, 3]),
+                                 (4, 36, [2, 3]), (5, 65, [2, 3, 4, 5])]:
+            with self.subTest(r=r):
+                qc = inverse_zigzag(r)
+                self.assertEqual(qc.size(), count)
+                labels = [op.operation.label for op in qc.data
+                          if op.operation.name == "barrier"]
+                self.assertEqual(labels, [f"r={s}" for s in stages])
+
     def test_permutations(self):
         for r in range(2, 6):
             k = 2**r
@@ -33,6 +43,9 @@ class TestPreparation(unittest.TestCase):
             for r in range(2, 6):
                 with self.subTest(shape=shape, r=r):
                     x = JQPIE(image, r)
+                    partial = x.decompressed_statevector
+                    self.assertNotIn("circuit", vars(x))
+                    self.assertTrue(partial.equiv(x.statevector, atol=1e-9, rtol=1e-9))
                     self.assertEqual(x.circuit.data[0].operation.num_qubits, x.loading_qubits)
                     self.assertAlmostEqual(state_fidelity(x.statevector, direct.statevector),
                                            x.fidelity, places=10)

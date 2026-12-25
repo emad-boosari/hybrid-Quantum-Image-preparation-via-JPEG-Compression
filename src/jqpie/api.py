@@ -92,6 +92,18 @@ class QPIE(_Prepared):
 
 class JQPIE(_Prepared):
     """Use a fixed r (default 5) or select the smallest r meeting min_fidelity."""
+
+    @cached_property
+    def decompressed_statevector(self):
+        """Simulate only decompression from the ideal output of the loader."""
+        from qiskit.quantum_info import Statevector
+        from .quantum import decompression
+
+        # High bits select a block. Unused addresses and frequencies stay zero.
+        initial = np.zeros((2**(self.num_qubits-6), 64), dtype=complex)
+        initial[:len(self.coefficients), :self.k] = self.coefficients / self.normalization
+        return Statevector(initial.ravel()).evolve(decompression(self.r), qargs=list(range(6)))
+
     def __init__(self, image, r=None, *, min_fidelity=None):
         if r is not None and min_fidelity is not None:
             raise ValueError("Specify only one of r and min_fidelity")
