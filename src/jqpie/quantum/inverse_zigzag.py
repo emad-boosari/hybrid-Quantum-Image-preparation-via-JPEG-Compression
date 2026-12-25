@@ -1,4 +1,4 @@
-"""Incremental six-qubit inverse zigzag from 2nd_try, final qc5 circuit."""
+"""Six-qubit inverse zigzag circuits with the original stage boundaries."""
 from qiskit import QuantumCircuit
 
 
@@ -11,16 +11,25 @@ def inverse_zigzag(r):
     qc.ccx(0, 3, 4)
     qc.ccx(0, 4, 3)
     qc.cx(4, 0)
+    qc.barrier(label="r=2")
     if r == 2:
         return qc
     qc.cx(2, 0)
     qc.ccx(0, 2, 3)
     qc.ccx(0, 3, 2)
     qc.cx(2, 1)
-    qc.cx(1, 2)
+    # The original qc5 uses the expanded sequence here, unlike qc3 and qc4.
+    if r == 5:
+        qc.x(0)
+        qc.ccx(0, 1, 2)
+        qc.x(0)
+        qc.ccx(0, 1, 2)
+    else:
+        qc.cx(1, 2)
     qc.ccx(3, 4, 0)
     qc.ccx(3, 4, 1)
     qc.ccx(1, 3, 4)
+    qc.barrier(label="r=3")
     if r == 3:
         return qc
     qc.ccx(4, 3, 2)
@@ -43,9 +52,12 @@ def inverse_zigzag(r):
     qc.mcx([0, 1, 3], 4)
     qc.ccx(4, 2, 3)
     qc.ccx(4, 2, 0)
-    qc.mcx([4, 3, 0], 2, ctrl_state='011')
+    qc.x(0)
+    qc.mcx([4, 3, 0], 2)
+    qc.x(0)
     if r == 4:
         return qc
+    qc.barrier(label="r=4")
     qc.mcx([0, 3, 5], 2)
     qc.ccx(4, 5, 3)
     qc.ccx(2, 4, 5)
@@ -72,4 +84,5 @@ def inverse_zigzag(r):
     qc.mcx([0, 1, 2], 5)
     qc.ccx(0, 5, 1)
     qc.mcx([0, 3, 5], 1)
+    qc.barrier(label="r=5")
     return qc
