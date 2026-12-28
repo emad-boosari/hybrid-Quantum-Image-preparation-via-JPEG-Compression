@@ -132,7 +132,7 @@ The analytical model assumes a factorized inverse DCT and extrapolates loading c
 
 ### Inverse zigzag resources
 
-Qiskit 2.4.1 with optimization level zero and the U/CX basis reproduces the manuscript's elementary gate counts and depths. Logical counts exclude barriers. The original circuits for r = 4 and r = 5 contain 36 and 65 logical gates, respectively. The manuscript lists 31 and 57.
+Qiskit 2.4.1 with optimization level zero and the U/CX basis reproduces the manuscript's elementary gate counts and depths. Logical counts exclude barriers. The circuits for r = 4 and r = 5 contain 36 and 65 logical gates, respectively.
 
 | r | Logical gates | Single-qubit gates | CNOTs | Depth |
 |---|---:|---:|---:|---:|

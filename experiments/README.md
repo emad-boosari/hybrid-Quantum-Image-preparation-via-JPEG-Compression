@@ -56,7 +56,16 @@ The comparator checks row order, headers, labels and numerical values (absolute 
 
 Deltas are JQPIE minus JPEG. Finite differences are averaged per image. Both reconstructions of `textures/texmos2.s512.tiff` have infinite PSNR, so the undefined difference is excluded from all four PSNR means. Strict wins require a positive difference. The nonworse criterion accepts ties. Tolerances are −0.5 dB and −0.01 SSIM. An undefined PSNR delta cannot pass either joint criterion. Joint percentages use all images.
 
-**Coefficient statistics.** N_B counts padded pixels. N_Q counts nonzero quantized luminance coefficients read from the encoded JPEG by jpeglib. N_r counts retained JQPIE coefficients with magnitude above 1e-10. CR_JPEG = N_Q/N_B and CR_JQPIE = N_r/N_Q. These ratios differ from the library's fixed slot reduction 64/K. None measures compressed file size.
+**Coefficient statistics.** N_B counts coefficient positions after padding. N_Q counts nonzero quantized luminance coefficients read from the encoded JPEG by jpeglib. N_r counts retained JQPIE coefficients with magnitude above 1e-10. K = 2^r is the number of retained positions per block.
+
+| CSV field | Formula | Interpretation |
+|---|---|---|
+| `CR_JPEG` | N_B/N_Q | JPEG coefficient compression factor used in Figure 2 |
+| `CR_JQPIE` | 64/K | Reduction in amplitude-loading dimension, matching the API's `.compression_ratio` |
+| `jpeg_nonzero_fraction` | N_Q/N_B | Fraction of JPEG coefficients surviving quantization |
+| `jqpie_to_jpeg_nonzero_ratio` | N_r/N_Q | Relative count of nonzero coefficients |
+
+Earlier CSVs used the last two formulas for `CR_JPEG` and `CR_JQPIE`, respectively. Regenerate older benchmark outputs before plotting. Ratios with a zero denominator are undefined (NaN) and excluded from summary statistics. None of these metrics measures compressed file size.
 
 **State quality.** The 660 rows use classical transformations and analytical fidelity. Orthonormality makes squared overlap equal to the retained fraction of padded image energy. Trace distance is the square root of the discarded fraction, evaluated directly to avoid cancellation. The notebooks and verification script independently test the quantum circuits.
 
@@ -72,7 +81,7 @@ Run `python experiments/generate_figures.py` from the project root for the refer
 python experiments/generate_figures.py --input results/reproduced --data data
 ```
 
-- **Figure 2** plots the original paper's reduction factor N_B/N_Q, ordered within groups. The benchmark field CR_JPEG remains N_Q/N_B. Only one record per image is needed because the JPEG baseline is independent of r.
+- **Figure 2** plots CR_JPEG = N_B/N_Q, ordered within groups. Only one record per image is needed because the JPEG baseline is independent of r.
 - **Figure 3** has two versions. The archived [original PNG](../results/reference/histogram_original.png) matches the saved notebook output byte for byte. That run reported 234 images and 17,422,121 nonzeros, with 97.22% in the first 32 positions. The script embeds it in `histogram.pdf`. The 234-file input list is unavailable. The manuscript caption specifies 165 images, so use `histogram_165.pdf` for the verified benchmark. It contains 16,599,199 nonzeros with 97.11% in the first 32 positions.
 - The [165-image counts](../results/reference/manual_histogram.csv) follow the distribution notebook's reflect padding, float32 DCT, −128 level shift and rounded division by the luminance table at scale 1. Normalize the 64 pooled counts by their sum. The separate `nonzero_frequency.csv` uses actual encoded JPEG coefficients and per-image block denominators. Without `--data`, the plotting command uses the stored manual counts.
 - **Figure 6** keeps filename order and leaves undefined PSNR deltas blank. **Figure 7** uses the measured loader widths 4–12 for both methods, includes decompression and shows the asymptotic limits as dotted lines.
