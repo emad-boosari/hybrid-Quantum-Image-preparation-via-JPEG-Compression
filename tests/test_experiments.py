@@ -43,6 +43,12 @@ class TestExperiments(unittest.TestCase):
         self.assertIn(identify(ROOT/"data"/name, name), manifest)
         rows = read(REFERENCE/"per_image.csv")
         self.assertEqual(len(rows), 660)
+        for row in rows:
+            b, q, nr = (int(row[key]) for key in ("N_B", "N_Q", "N_r"))
+            self.assertAlmostEqual(float(row["CR_JPEG"]), b/q)
+            self.assertAlmostEqual(float(row["CR_JQPIE"]), 64/2**int(row["r"]))
+            self.assertAlmostEqual(float(row["jpeg_nonzero_fraction"]), q/b)
+            self.assertAlmostEqual(float(row["jqpie_to_jpeg_nonzero_ratio"]), nr/q)
         self.assertEqual({(row["file"], int(row["r"])) for row in rows},
                          {(name, r) for name in names for r in IZ})
         last = [row for row in rows if row["r"] == "5"]
@@ -73,6 +79,8 @@ class TestExperiments(unittest.TestCase):
             rows, _, _ = evaluate(path, name, Path(tmp)/"baseline.jpg")
         for row in rows:
             result = JQPIE(path, r=row["r"])
+            self.assertEqual(row["CR_JQPIE"], result.compression_ratio)
+            self.assertEqual(row["CR_JPEG"], row["N_B"]/row["N_Q"])
             self.assertAlmostEqual(row["JQPIE_PSNR"], result.psnr)
             self.assertAlmostEqual(row["JQPIE_SSIM"], result.ssim)
             self.assertAlmostEqual(row["fidelity"], result.fidelity)
