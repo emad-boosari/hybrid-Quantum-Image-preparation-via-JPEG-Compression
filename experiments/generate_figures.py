@@ -41,11 +41,12 @@ def compression(rows):
     fig, ax = plt.subplots(figsize=(10, 4.8), layout="constrained")
     shapes = {(256, 256): "o", (512, 512): "s", (1024, 1024): "^", (2250, 2250): "d"}
     start, labels = 0, []
-    # Figure 2 displays the original reduction factor. Preserve the CSV convention.
+    # Each image has the same JPEG ratio at every truncation level.
     for group, color in zip(("aerials", "textures", "misc", "Kodak"),
                             ("#08738b", "#bb510c", "#7054b8", "#248251")):
-        data = sorted((int(t["N_B"])/int(t["N_Q"]), int(t["height"]), int(t["width"]))
-                      for t in rows if t["dataset"] == group and t["r"] == "5")
+        data = sorted((float(t["CR_JPEG"]), int(t["height"]), int(t["width"]))
+                      for t in rows if t["dataset"] == group and t["r"] == "5"
+                      and np.isfinite(float(t["CR_JPEG"])))
         for i, (ratio, h, w) in enumerate(data):
             ax.scatter(start+.08+.84*i/(len(data)-1), ratio, marker=shapes.get((h, w), "x"),
                        s=19, color=color, linewidths=0.8)

@@ -62,7 +62,9 @@ def evaluate(path, name, scratch):
         np.testing.assert_allclose(scores[r], 1-loss, atol=1e-10, rtol=0)
         rows.append(dict(dataset=Path(name).parent.name, file=name, height=h, width=w,
                          r=r, K=2**r, N_B=padded.size, N_Q=nq, positions=kept.size,
-                         N_r=nr, CR_JPEG=nq/padded.size, CR_JQPIE=nr/nq if nq else np.nan,
+                         N_r=nr, CR_JPEG=padded.size/nq if nq else np.nan,
+                         CR_JQPIE=64/(2**r), jpeg_nonzero_fraction=nq/padded.size,
+                         jqpie_to_jpeg_nonzero_ratio=nr/nq if nq else np.nan,
                          JPEG_PSNR=jp, JPEG_SSIM=js, JQPIE_PSNR=p, JQPIE_SSIM=s,
                          delta_PSNR=dp, delta_SSIM=ds, fidelity=scores[r],
                          infidelity=loss, trace_distance=np.sqrt(loss),

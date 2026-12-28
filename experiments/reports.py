@@ -13,7 +13,8 @@ from benchmark import LEVELS, save
 
 METRICS = ("fidelity", "trace_distance", "infidelity", "delta_PSNR", "delta_SSIM",
            "JPEG_PSNR", "JQPIE_PSNR", "JPEG_SSIM", "JQPIE_SSIM",
-           "CR_JPEG", "CR_JQPIE", "N_Q", "N_r")
+           "CR_JPEG", "CR_JQPIE", "jpeg_nonzero_fraction",
+           "jqpie_to_jpeg_nonzero_ratio", "N_Q", "N_r")
 
 
 def summarize(records):
